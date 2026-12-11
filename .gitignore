@@ -28,3 +28,6 @@ env/
 Thumbs.db
 .vscode/
 .idea/
+
+# 분리 전 루트에 흩어져 있던 원본 보관
+_legacy/
