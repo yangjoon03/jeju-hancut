@@ -1,30 +1,20 @@
-# ── 대용량 모델 가중치 (GitHub 100MB 제한) ──
-*.pt
-*.pth
-*.bin
-*.safetensors
-*.onnx
-!checkpoints/history.json
+# 비밀번호·이 PC 경로가 들어 있다 — 절대 올리지 않는다
+.env
+.env.*
+!.env.example
 
-# ── 생성물 ──
-captions/
-processed/text_embeddings.npy
-inference_result.json
-runs/
-wandb/
-outputs*/
+# 서버 로그 (IP·요청 내용이 남는다)
+log_*.txt
+*.log
 
-# ── 파이썬 ──
+# 파이썬·편집기
 __pycache__/
-*.py[cod]
-.ipynb_checkpoints/
-.venv/
-venv/
-env/
-*.egg-info/
-
-# ── OS / 에디터 ──
-.DS_Store
-Thumbs.db
+*.pyc
 .vscode/
 .idea/
+
+# 테스트용으로 잠깐 둔 사진 등
+web/_tmp_*
+
+# 개발용 SQL 점검 도구 (공개 저장소에는 올리지 않음)
+verify_sql.py

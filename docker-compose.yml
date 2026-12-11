@@ -1,0 +1,37 @@
+# 제주 여행 사진 합성 — MySQL
+#   docker compose up -d      # 기동
+#   docker compose down       # 중지 (데이터는 볼륨에 남음)
+#   docker compose down -v    # 중지 + 데이터 삭제
+#
+# 접속 정보는 같은 폴더의 .env 에서 읽는다.
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: jeju-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DB}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      TZ: Asia/Seoul
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+09:00
+      # 한글 2글자 단위 전문검색 (ngram 기본값과 같지만 명시)
+      - --ngram-token-size=2
+    ports:
+      # 이 PC 안에서만 접속 가능. 외부에 열지 않는다.
+      - "127.0.0.1:${MYSQL_PORT}:3306"
+    volumes:
+      - jeju_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+
+volumes:
+  jeju_mysql_data:

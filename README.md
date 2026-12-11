@@ -1,154 +1,129 @@
-# 제주 관광지 추천 · OpenCLIP
+# 🍊 제주한컷
 
-한국어 캡션으로 파인튜닝한 **OpenCLIP(ViT-B/32)** 으로 풍경 **사진** 또는 **문장**을 입력하면
-가장 비슷한 **제주 관광지**를 찾아주는 이미지–텍스트 검색 프로젝트입니다.
+**가고 싶은 제주 풍경을 말하면, 그곳에서 찍은 것 같은 내 사진을 만들어 드립니다.**
 
-- **캡션 생성**: Qwen2-VL-7B(4bit) 로 관광지 사진 1장당 한국어 캡션 10개 자동 생성
-- **학습**: 이미지–캡션 쌍 contrastive 파인튜닝 (이미지 인코더는 낮은 LR로 망각 방지)
-- **추론**: 관광지별 대표 캡션 임베딩 인덱스와 쿼리 임베딩의 코사인 유사도 Top-K
-- **웹 데모**: 브라우저에서 바로 검색 (`web/index.html`)
-
-![웹 데모](docs/web-demo.jpg)
+여행을 떠나기 전, "이런 곳에 가 보고 싶다"는 막연한 생각을 구체적인 여행지와 한 장의 사진으로 바꿔 주는 웹서비스입니다.
+풍경을 한국어로 설명하면 AI가 어울리는 제주 여행지를 찾아 주고,
+내 사진을 올리면 그 장소에 자연스럽게 합성해 줍니다.
 
 ---
 
-## 1. 폴더 구조
+## 이렇게 이용해요
 
-```
-.
-├── config.yaml              # 모델 / 데이터 / 학습 / 증강 설정
-├── requirements.txt
-├── scripts/
-│   ├── 00_generate_captions.py   # 이미지 → 한국어 캡션 10종 (Qwen2-VL-7B)
-│   ├── 01_prepare_dataset.py     # captions/*.json → train/val 쌍 + 추론 DB
-│   ├── 02_train.py               # OpenCLIP contrastive 파인튜닝
-│   └── 03_inference.py           # CLI 추천 (이미지 / 텍스트 / 둘 다)
-├── web/
-│   ├── index.html                # 웹 UI (단독 실행 가능)
-│   ├── server.py                 # FastAPI 추천 API + 정적 서빙
-│   ├── build_demo_data.py        # spot_index.json → demo_data.js
-│   └── demo_data.js              # 데모 모드용 캡션 데이터 (자동 생성)
-├── data/<관광지명>/<이미지>      # 관광지 39곳 사진
-├── processed/
-│   ├── train_pairs.json          # 312쌍 (캡션 0~7)
-│   ├── val_pairs.json            #  78쌍 (캡션 8~9)
-│   └── spot_index.json           # 관광지 39곳 × 캡션 (추론 DB)
-└── checkpoints/history.json      # 학습 loss 기록 (가중치 .pt 는 용량상 제외)
-```
+### 1. 여행지 찾기
+가고 싶은 풍경을 자유롭게 적어 주세요.
 
-> 스크립트는 실행 위치와 상관없이 리포 루트를 기준으로 동작합니다.
+> 억새가 물결치는 완만한 오름
+> 하늘을 가리는 삼나무 숲길
+> 기암괴석이 늘어선 바닷가
+
+말로 설명하기 어렵다면 **비슷한 분위기의 사진**을 올려도 됩니다.
+어울리는 여행지 6곳을 사진과 함께 추천해 드려요.
+
+### 2. 내 사진 올리기
+마음에 드는 여행지를 고르면 주소·주차·편의시설·문의처 같은 여행 정보와 함께
+사진을 올리는 칸이 열립니다. 상반신이 나온 사진 한 장이면 충분해요.
+
+### 3. 사진 받기
+인물을 자연스럽게 오려 내고 여행지의 빛과 색감에 맞춰 합성한 사진이 완성됩니다.
+저장하거나, 같은 사진으로 다른 여행지에서도 바로 만들어 볼 수 있어요.
 
 ---
 
-## 2. 설치
+## 주요 기능
 
-```bash
-pip install -r requirements.txt
-```
-
-- 학습 / 추론: PyTorch + `open_clip_torch`
-- 캡션 생성(00): `transformers`, `bitsandbytes` (4bit 양자화, VRAM 약 10GB)
-- 웹 데모: `fastapi`, `uvicorn`
-
----
-
-## 3. 웹 데모 실행
-
-### 3-1. 그냥 열어보기 (설치 불필요)
-
-`web/index.html` 을 브라우저로 열면 **데모 모드**로 동작합니다.
-캡션 2-gram + IDF 기반 키워드 유사도로 추천하며, 데이터셋 갤러리와 UI를 모두 확인할 수 있습니다.
-
-### 3-2. 실제 CLIP 추천
-
-```bash
-python web/server.py          # http://127.0.0.1:8000
-```
-
-서버가 뜨면 웹 UI가 자동으로 **CLIP 모델 모드**로 전환되어
-텍스트 + 이미지 업로드 검색을 모두 지원합니다.
-`checkpoints/*.pt` 가 없으면 사전학습 CLIP 가중치로 동작합니다.
-
-| 엔드포인트 | 설명 |
+| 기능 | 설명 |
 |---|---|
-| `GET /api/status` | 모델 상태 / 디바이스 / 체크포인트 |
-| `GET /api/spots` | 관광지 목록 |
-| `GET /api/image/{idx}` | 관광지 대표 이미지 |
-| `POST /api/recommend` | `text`, `image`, `top_k` → Top-K 추천 |
+| **말로 찾는 여행지** | 풍경 묘사만으로 제주 여행지를 추천합니다. 지명을 몰라도 괜찮아요. |
+| **사진으로 찾는 여행지** | 마음에 드는 풍경 사진과 닮은 제주 여행지를 찾아 줍니다. |
+| **여행지 사진 합성** | 내 사진 속 인물을 추출해 여행지 배경에 자연스럽게 담아 줍니다. |
+| **여행 정보** | 제주특별자치도 공공데이터 기반으로 주소, 주차, 수용 인원, 편의시설, 문의처를 보여 줍니다. |
+| **요즘 많이 찾는 제주** | 다른 여행자들이 많이 추천받은 여행지를 이번 주 · 이번 달 · 전체 순위로 보여 줍니다. |
+| **나의 여행 기록** | 로그인하면 찾아본 풍경과 만든 사진 기록이 남고, 한 번에 다시 찾거나 다시 찍을 수 있어요. |
 
 ---
 
-## 4. 학습 파이프라인
+## 디자인
 
-```bash
-# 0) 사진 → 한국어 캡션 10개씩 (captions/*.json)
-python scripts/00_generate_captions.py --resume
+제주의 바다·감귤·모래·물빛에서 가져온 네 가지 색으로 화면을 구성했습니다.
 
-# 1) 캡션 → 학습 쌍 + 추론 DB (processed/)
-python scripts/01_prepare_dataset.py
+| 색 | 이름 | 쓰임 |
+|---|---|---|
+| `#F28C28` | Tangerine Orange | 주요 버튼, 강조 |
+| `#168AAD` | Ocean Blue | 첫 화면 배경, 제목, 보조 버튼 |
+| `#DDF3F5` | Sea Foam | 파도, 사진 합성 영역 배경 |
+| `#FFF8EB` | Warm Sand | 페이지 배경 |
 
-# 2) OpenCLIP 파인튜닝 (checkpoints/)
-python scripts/02_train.py
+PC와 모바일 화면 모두에 맞춰 보입니다.
 
-# 3) CLI 추천
-python scripts/03_inference.py --build_index
-python scripts/03_inference.py --text "검은 현무암 절벽과 에메랄드빛 바다"
-python scripts/03_inference.py --image ./query.jpg --top_k 5
+---
+
+## 어떻게 동작하나요
+
+```
+       사용자
+         │
+    ┌────▼─────┐
+    │ 제주한컷  │  웹사이트
+    └────┬─────┘
+         ├──────────────► 여행지 추천   한국어 풍경 설명을 이해하도록 학습한 CLIP 모델
+         ├──────────────► 사진 합성     MODNet 인물 매팅 + 경계 보정 + 배경 색감 맞춤
+         └──────────────► 여행 정보·기록  제주 관광지 공공데이터 1,046곳, 이용 기록
 ```
 
-### 캡션 10종 (관점 분리)
-
-| id | 관점 | 용도 |
-|---|---|---|
-| 0 | 전체 풍경 (대표 캡션) | train |
-| 1 | 지형 · 지질 | train |
-| 2 | 색감 · 빛 | train |
-| 3 | 식생 | train |
-| 4 | 물 · 바다 · 하늘 | train |
-| 5 | 분위기 · 계절 | train |
-| 6 | 관광 경험 | train |
-| 7 | 공간감 · 규모 | train |
-| 8 | 사물 나열 | val |
-| 9 | 비유 · 감성 | val |
-
-같은 사진에 서로 다른 관점의 캡션을 붙여 데이터를 늘리고,
-캡션 번호로 train/val 을 나눠 동일 사진의 정보 누출을 줄였습니다.
-
-### 주요 설정 (`config.yaml`)
-
-| 항목 | 값 |
-|---|---|
-| 백본 | ViT-B/32 (`openai` 사전학습) |
-| batch size | 8 |
-| learning rate | 5e-6 (이미지 인코더 ×0.05) |
-| temperature | 0.07 |
-| epochs | 50 (early stop patience 20) |
-| 증강 | RandomResizedCrop, flip, color jitter 0.4, rotation 15°, random erasing |
+- **여행지 추천** — 제주 여행지 사진마다 여러 관점의 한국어 설명을 만들어 OpenCLIP을 추가 학습했습니다.
+  입력한 문장(또는 사진)과 가장 가까운 여행지를 찾아 줍니다.
+  → 이 저장소의 [`openclip-model` 브랜치](https://github.com/yangjoon03/OpenClip_Jeju-place-recommendation/tree/openclip-model)
+- **사진 합성** — 사진에서 인물을 정밀하게 오려 낸 뒤, 머리카락 경계를 다듬고
+  여행지 배경의 밝기·채도·색조에 맞춰 어색하지 않게 합성합니다.
+- **여행 정보** — 제주특별자치도 관내 관광지 데이터를 바탕으로 각 여행지의 정보를 보여 줍니다.
 
 ---
 
-## 5. 학습 결과
+## 실행하기
 
-`checkpoints/history.json` 기준 22 에폭 기록:
+**필요한 것:** Python 3.10+, Docker Desktop, 그리고 함께 동작하는 두 서버
+(여행지 추천 · 사진 합성)가 이 폴더와 나란히 있어야 합니다.
 
-| | 시작 | 최저 |
-|---|---|---|
-| train loss | 2.203 | **0.272** (20 ep) |
-| val loss | 2.063 | **1.886** (2 ep) |
+```
+상위 폴더/
+├── jeju_travel_app/                     ← 이 저장소 (main 브랜치)
+├── OpenClip_Jeju-place-recommendation/  ← 여행지 추천 (openclip-model 브랜치)
+└── photo_composition/MODNet/            ← 사진 합성
+```
 
-train loss 는 꾸준히 떨어지지만 val loss 는 2에폭 이후 반등합니다.
-관광지 39곳 × 사진 1장이라는 작은 데이터 규모에서 오는 과적합이며,
-추론에는 val loss 기준 best 체크포인트(`best_val_model.pt`)를 사용합니다.
+```powershell
+git clone https://github.com/yangjoon03/OpenClip_Jeju-place-recommendation.git jeju_travel_app
+```
 
-**개선 여지**: 관광지당 사진 수 늘리기, 한국어에 더 적합한 텍스트 인코더
-(KoCLIP / multilingual CLIP) 사용, 하드 네거티브 샘플링.
+```powershell
+git clone -b openclip-model https://github.com/yangjoon03/OpenClip_Jeju-place-recommendation.git OpenClip_Jeju-place-recommendation
+```
+
+1. 설정 파일을 만들고 비밀번호를 정합니다.
+
+   ```powershell
+   copy .env.example .env
+   ```
+
+2. 패키지를 설치합니다.
+
+   ```powershell
+   pip install -r requirements.txt
+   ```
+
+3. 한 번에 실행합니다. 처음 실행할 때는 여행지 데이터를 자동으로 준비합니다.
+
+   ```powershell
+   .\run_all.ps1
+   ```
+
+4. 브라우저에서 **http://127.0.0.1:8080** 을 엽니다.
+
+끝낼 때는 `.\stop_all.ps1` 을 실행하세요.
 
 ---
 
-## 6. 참고
+## 데이터 출처
 
-- `checkpoints/*.pt` (각 약 600MB) 는 GitHub 용량 제한으로 포함하지 않았습니다.
-  체크포인트 없이도 사전학습 CLIP 가중치로 전체 파이프라인이 동작합니다.
-- `data/` 와 `processed/spot_index.json` 의 관광지는 39곳입니다.
-  (원본 데이터의 `만장굴` 폴더에는 사진 대신 저장된 웹페이지만 있어 학습·추론에서 제외했습니다.)
-- 사진은 학습·연구 목적으로 수집한 제주 관광지 이미지입니다.
+- 관광지 정보: **제주특별자치도 관내 관광지 데이터** (공공데이터포털, 2025년 12월 31일 기준)

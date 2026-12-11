@@ -1,21 +1,8 @@
-# ── 공통 ──
-torch>=2.1.0
-torchvision>=0.16.0
-numpy>=1.24.0
-Pillow>=10.0.0
-PyYAML>=6.0
-tqdm>=4.65.0
-
-# ── CLIP 파인튜닝 / 추론 (02, 03) ──
-open_clip_torch>=2.24.0
-
-# ── 캡션 생성 (00) : Qwen2-VL-7B 4bit ──
-transformers>=4.45.0
-accelerate>=0.30.0
-bitsandbytes>=0.43.0
-qwen-vl-utils>=0.0.8
-
-# ── 웹 데모 서버 (web/server.py) ──
-fastapi>=0.110.0
-uvicorn[standard]>=0.29.0
-python-multipart>=0.0.9
+# 통합 웹서버(게이트웨이) 전용 의존성.
+# CLIP 추천 API와 MODNet 합성 API는 각자의 프로젝트 의존성을 따른다.
+fastapi>=0.110
+uvicorn>=0.27
+python-multipart>=0.0.9   # multipart/form-data 업로드
+httpx>=0.27               # 서버↔서버 중계
+PyMySQL>=1.1              # MySQL 드라이버 (순수 파이썬, 컴파일 불필요)
+# 비밀번호 해시는 표준 라이브러리 hashlib.scrypt 를 쓰므로 bcrypt/argon2 불필요
