@@ -1,5 +1,7 @@
 # 제주 관광지 추천 · OpenCLIP
 
+> 이 브랜치(`openclip-model`)는 여행지 추천 모델입니다. 이 모델로 만든 웹서비스 **제주한컷**은 [`main` 브랜치](https://github.com/yangjoon03/OpenClip_Jeju-place-recommendation/tree/main)에 있습니다.
+
 한국어 캡션으로 파인튜닝한 **OpenCLIP(ViT-B/32)** 으로 풍경 **사진** 또는 **문장**을 입력하면
 가장 비슷한 **제주 관광지**를 찾아주는 이미지–텍스트 검색 프로젝트입니다.
 
