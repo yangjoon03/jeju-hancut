@@ -73,7 +73,7 @@ PC와 모바일 화면 모두에 맞춰 보입니다.
 
 - **여행지 추천** — 제주 여행지 사진마다 여러 관점의 한국어 설명을 만들어 OpenCLIP을 추가 학습했습니다.
   입력한 문장(또는 사진)과 가장 가까운 여행지를 찾아 줍니다.
-  → 이 저장소의 [`openclip-model` 브랜치](https://github.com/yangjoon03/OpenClip_Jeju-place-recommendation/tree/openclip-model)
+  → 이 저장소의 [`openclip-model` 브랜치](https://github.com/yangjoon03/jeju-hancut/tree/openclip-model)
 - **사진 합성** — 사진에서 인물을 정밀하게 오려 낸 뒤, 머리카락 경계를 다듬고
   여행지 배경의 밝기·채도·색조에 맞춰 어색하지 않게 합성합니다.
 - **여행 정보** — 제주특별자치도 관내 관광지 데이터를 바탕으로 각 여행지의 정보를 보여 줍니다.
@@ -93,11 +93,11 @@ PC와 모바일 화면 모두에 맞춰 보입니다.
 ```
 
 ```powershell
-git clone https://github.com/yangjoon03/OpenClip_Jeju-place-recommendation.git jeju_travel_app
+git clone https://github.com/yangjoon03/jeju-hancut.git jeju_travel_app
 ```
 
 ```powershell
-git clone -b openclip-model https://github.com/yangjoon03/OpenClip_Jeju-place-recommendation.git OpenClip_Jeju-place-recommendation
+git clone -b openclip-model https://github.com/yangjoon03/jeju-hancut.git OpenClip_Jeju-place-recommendation
 ```
 
 1. 설정 파일을 만들고 비밀번호를 정합니다.
